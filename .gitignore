@@ -1,0 +1,13 @@
+/.venv/
+/build/
+/dist/
+/demo-input/
+/demo-vault/
+*.egg-info/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.scholarvault/
+*.pdf
+.env
+.env.*
