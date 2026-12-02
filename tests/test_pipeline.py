@@ -166,6 +166,44 @@ class PipelineTests(unittest.TestCase):
         (self.vault.root / result["event"]).write_bytes(b"{}")
         self.next("EVENT_REVIEW_REQUIRED")
 
+    def test_v2_hidden_fulltext_topic_subfolders_backup_replace_and_learn(self):
+        v2 = Vault(self.root / "v2_vault")
+        v2.init(False, hidden_fulltext=True, flexible_headings=True, topic_subfolders=True)
+        res = v2.archive(self.paper, self.pdf)
+        self.assertEqual(res["state"], "FULLTEXT_READY")
+        self.assertTrue((v2.root / ".scholarvault" / "fulltext" / f"{KEY}.md").is_file())
+        self.assertFalse((v2.root / "Fulltext").exists())
+
+        v2_draft = self.draft(
+            "v2_note.md",
+            f"# 2024 - Demo Note\n\n## Core Mechanism\n\nEvidence from [PDF p.1](zotero://open-pdf/library/items/{PDF_KEY}?page=1).\n",
+        )
+        rec = v2.record(KEY, "note", v2_draft, topic="Systems", slug="2024 - Demo Note")
+        self.assertEqual(rec["state"], "NOTE_READY")
+        self.assertEqual(rec["path"], "Notes/Systems/2024 - Demo Note.md")
+
+        # User edits the note -> learn detects deletions & additions -> backup_replace succeeds
+        note_file = v2.root / rec["path"]
+        note_file.write_text(note_file.read_text(encoding="utf-8") + "\n## Follow-up\nAdded note.\n", encoding="utf-8")
+        learned = v2.learn()
+        self.assertEqual(learned["state"], "EDITS_LEARNED")
+        self.assertEqual(learned["edited_count"], 1)
+        self.assertIn("## Follow-up", learned["items"][0]["additions"])
+
+        v2_draft2 = self.draft(
+            "v2_note2.md",
+            f"# 2024 - Demo Note v2\n\n## Core Mechanism\n\nUpdated citation [PDF p.1](zotero://open-pdf/library/items/{PDF_KEY}?page=1).\n",
+        )
+        rec2 = v2.record(KEY, "note", v2_draft2, topic="Systems", slug="2024 - Demo Note", backup_replace=True)
+        self.assertEqual(rec2["state"], "NOTE_READY")
+
+        kp = v2.root / "Knowledge" / "Systems.md"
+        kp.parent.mkdir(parents=True, exist_ok=True)
+        kp.write_text("Linked [[Notes/Systems/2024 - Demo Note]].\n", encoding="utf-8")
+        v2.decide(KEY, "updated", "Linked topic-subfolder note.", "Knowledge/Systems.md")
+        fin = v2.finish(KEY)
+        self.assertEqual(fin["state"], "COMPLETE")
+
 
 class ZoteroContractTests(unittest.TestCase):
     def setUp(self):
@@ -231,6 +269,14 @@ class ZoteroContractTests(unittest.TestCase):
         self.assertEqual(self.client.resolve(KEY, PDF_KEY).pdf_key, PDF_KEY)
         with self.assertRaisesRegex(WorkflowError, "not attached"):
             self.client.resolve(KEY, "DEMO0004")
+
+    def test_auto_selects_original_when_translated_pdf_coexists(self):
+        self.children[0]["data"]["filename"] = "Smith - 2024 - Paper.pdf"
+        translated = self.attached("DEMO0003")
+        translated["data"]["filename"] = "Smith - 2024 - Paper.no_watermark.zh-CN.dual.pdf"
+        self.children.append(translated)
+        paper = self.client.resolve(KEY, None)
+        self.assertEqual(paper.pdf_key, PDF_KEY)
 
     def test_local_api_disabled_and_non_loopback_url(self):
         self.deny = True

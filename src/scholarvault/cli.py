@@ -19,7 +19,9 @@ def parser() -> argparse.ArgumentParser:
             command.add_argument("--key", required=True, help="Zotero parent item key")
         return command
 
-    add("init", "Initialize an empty ScholarVault layout", key=False).add_argument("--no-report", action="store_true")
+    init_cmd = add("init", "Initialize an empty ScholarVault layout", key=False)
+    init_cmd.add_argument("--no-report", action="store_true")
+    init_cmd.add_argument("--v2", action="store_true", help="Initialize with v2 defaults (hidden fulltext, flexible headings, topic subfolders)")
     add("status", "Inspect the next required stage without writing")
     live = add("ingest", "Read one Zotero item and archive its local PDF")
     live.add_argument("--zotero-url", default="http://127.0.0.1:23119")
@@ -32,9 +34,20 @@ def parser() -> argparse.ArgumentParser:
     record = add("record", "Validate and save a body-only Markdown note or report")
     record.add_argument("--kind", choices=("note", "report"), required=True)
     record.add_argument("--draft", type=Path, required=True)
+    record.add_argument("--topic", help="Subfolder inside Notes/ (e.g. Systems)")
+    record.add_argument("--slug", help="Custom Obsidian-friendly filename inside Notes/")
     record.add_argument("--replace", metavar="SHA256", help="Digest of the artifact you reviewed and intend to replace")
+    record.add_argument("--backup-replace", action="store_true", help="Snapshot existing artifact into revisions/ and replace without passing hash")
     changes = add("changes", "Compare a saved artifact with its generated baseline")
     changes.add_argument("--kind", choices=("note", "report"), required=True)
+    visuals = add("extract-visuals", "Render PDF pages or cropped figure regions as PNGs under _assets/<KEY>/")
+    visuals.add_argument("--pages", required=True, help="Comma-separated 1-based page numbers, e.g. 1,4,6")
+    visuals.add_argument("--dpi", type=int, default=180)
+    visuals.add_argument("--crop", help="Optional normalized crop box x0,y0,x1,y1 in [0,1]")
+    visuals.add_argument("--pdf", type=Path, help="Optional local PDF path instead of Zotero Local API lookup")
+    visuals.add_argument("--zotero-url", default="http://127.0.0.1:23119")
+    visuals.add_argument("--pdf-key", help="Select attachment key if multiple exist")
+    add("learn", "Scan tracked notes/reports against generated baselines for user edits", key=False)
     decide = add("decide", "Record a reviewed cross-paper knowledge decision")
     decide.add_argument("--decision", choices=("updated", "no-change"), required=True)
     decide.add_argument("--reason", required=True)
@@ -55,10 +68,14 @@ def run(args) -> dict:
     vault = Vault(args.vault)
     command = args.command
     if command == "init":
+        if args.v2:
+            return vault.init(False, hidden_fulltext=True, flexible_headings=True, topic_subfolders=True)
         return vault.init(not args.no_report)
     vault.reports()
     if command == "archive":
         return vault.archive(manual_paper(args.paper), args.pdf, args.replace)
+    if command == "learn":
+        return vault.learn()
 
     key = item_key(args.key)
     if command == "status":
@@ -68,9 +85,32 @@ def run(args) -> dict:
         paper = client.resolve(key, args.pdf_key)
         return vault.archive(paper, client.pdf_path(paper.pdf_key), args.replace)
     if command == "record":
-        return vault.record(key, args.kind, args.draft, args.replace)
+        return vault.record(
+            key,
+            args.kind,
+            args.draft,
+            args.replace,
+            topic=args.topic,
+            slug=args.slug,
+            backup_replace=args.backup_replace,
+        )
     if command == "changes":
         return vault.changes(key, args.kind)
+    if command == "extract-visuals":
+        pages = [int(p.strip()) for p in args.pages.split(",") if p.strip()]
+        crop = None
+        if args.crop:
+            vals = [float(v.strip()) for v in args.crop.split(",")]
+            if len(vals) != 4:
+                raise WorkflowError("INVALID_INPUT", "--crop must have 4 comma-separated floats x0,y0,x1,y1.")
+            crop = (vals[0], vals[1], vals[2], vals[3])
+        if args.pdf:
+            pdf_path = args.pdf
+        else:
+            client = LocalZotero(args.zotero_url)
+            paper = client.resolve(key, args.pdf_key)
+            pdf_path = client.pdf_path(paper.pdf_key)
+        return vault.extract_visuals(pdf_path, key, pages, dpi=args.dpi, crop=crop)
     if command == "decide":
         return vault.decide(key, args.decision, args.reason, args.page)
     return vault.finish(key)

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "scholarvault-pipeline"
-version = "0.1.0"
-description = "Evidence-linked Zotero-to-Obsidian ingestion for Codex and local workflows"
+version = "0.2.0"
+description = "Evidence-linked AI Agent (Antigravity / Codex / Claude Code) + Zotero + Obsidian research workflow with figure extraction and style memory"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -18,6 +18,9 @@ classifiers = [
   "Programming Language :: Python :: 3",
   "Topic :: Scientific/Engineering :: Information Analysis",
 ]
+
+[project.optional-dependencies]
+visuals = ["pymupdf>=1.24"]
 
 [project.scripts]
 scholarvault = "scholarvault.cli:main"

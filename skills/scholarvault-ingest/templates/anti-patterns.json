@@ -1,0 +1,34 @@
+{
+  "schema_version": 2,
+  "updated_at": "2026-01-01",
+  "rules": [
+    {
+      "id": "no-bureaucratic-audit-fields",
+      "description": "Avoid rigid template boilerplate or empty audit tables (e.g., Unit of Analysis, Sample Frame, Not Reported filler rows) in technical study notes."
+    },
+    {
+      "id": "no-duplicate-note-and-report",
+      "description": "Maintain one unified primary study note per paper in Notes/<Topic>/ instead of splitting into overlapping Notes/ and Reports/ drafts."
+    },
+    {
+      "id": "no-lecturing-or-rhetorical-questions",
+      "description": "Write notes and group-meeting decks in direct, objective researcher prose; avoid rhetorical questions or patronizing textbook phrasing."
+    },
+    {
+      "id": "no-exaggerated-rhetoric",
+      "description": "Avoid hype adjectives and dramatic metaphors; use standard technical terminology (baseline, method, formulation, tradeoff, limitation)."
+    },
+    {
+      "id": "pipeline-first-paper-breakdowns",
+      "description": "In group-meeting reports, open each paper section with Characteristics + Core Innovations + Pipeline before expanding equations and results."
+    },
+    {
+      "id": "academic-chart-annotations",
+      "description": "Use standard ↑ / ↓ arrows for metric optimization directions in tables and figures, and omit redundant captions when prose already introduces the image."
+    },
+    {
+      "id": "no-visible-fulltext-dump-in-obsidian",
+      "description": "Keep primary PDF reading inside Zotero; store extracted text silently under .scholarvault/fulltext/ rather than cluttering Obsidian's sidebar."
+    }
+  ]
+}

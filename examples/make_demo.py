@@ -1,4 +1,4 @@
-"""Build a disposable PDF and draft set with entirely fictitious content."""
+"""Build a disposable synthetic PDF and draft set for offline testing."""
 
 import argparse
 import json
@@ -10,19 +10,21 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 KEY = "DEMO0001"
 PDF_KEY = "DEMO0002"
-TITLE = "Synthetic streaming control example"
+TITLE = "Synthetic Cache Eviction Study"
 EVIDENCE = f"[[Fulltext/{KEY}#Page 1]]"
+ZOTERO_EVIDENCE = f"[PDF p.1](zotero://open-pdf/library/items/{PDF_KEY}?page=1)"
+
 NOTE = f"""## Summary
 
-A toy streaming example defines a buffer threshold. The material is synthetic.
+A synthetic caching example defines an occupancy threshold. The material is fictitious.
 
 ## Research question
 
-How does one threshold change the action at low buffer?
+How does an occupancy threshold change eviction behavior under bursty reads?
 
 ## Method
 
-The example maps a buffer below three seconds to a lower rate.
+The example evicts cold blocks once cache occupancy exceeds eighty percent.
 
 ## Evidence
 
@@ -30,21 +32,36 @@ The example states its threshold on PDF page 1. {EVIDENCE}
 
 ## Limitations
 
-The synthetic example contains no measured performance plots."""
+The synthetic example contains no measured latency plots."""
+
 REPORT = f"""## Takeaways
 
-The threshold is an input to one decision rule.
+The threshold controls when cold entries are evicted.
 
 ## Walkthrough
 
-Read the rule on PDF page 1 and test the action with two buffer values. {EVIDENCE}
+Read the rule on PDF page 1 and evaluate two occupancy states. {EVIDENCE}
 
 ## Next steps
 
-Separate a measured result from a statement about the example."""
+Separate synthetic walkthrough calculations from empirical measurements."""
+
+NOTE_V2 = f"""# Synthetic Cache Eviction Study (DEMO0001)
+
+- **Links**: [Zotero Item](zotero://select/library/items/{KEY}) · {ZOTERO_EVIDENCE}
+- **Takeaway**: Evicting cold entries above an 80% occupancy watermark bounds tail latency without scanning the full table.
+
+## Core Mechanism
+
+Once buffer occupancy exceeds 80%, the controller scans the cold tail and drops unreferenced entries first ({ZOTERO_EVIDENCE}).
+
+## Limitations
+
+Synthetic demonstration only; no production workload trace is included.
+"""
 
 
-def make_pdf(path: Path, text: str = "Toy rule: lower the rate below three seconds of buffer.", *, blank=False):
+def make_pdf(path: Path, text: str = "Synthetic rule: evict cold blocks above eighty percent occupancy.", *, blank=False):
     writer = PdfWriter()
     page = writer.add_blank_page(300, 300)
     if not blank:
@@ -67,13 +84,17 @@ def make_pdf(path: Path, text: str = "Toy rule: lower the rate below three secon
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", type=Path, help="New directory for generated examples")
-    target = parser.parse_args().target
+    parser.add_argument("--v2", action="store_true", help="Also emit a v2 body-only unified note draft (note_v2.md)")
+    args = parser.parse_args()
+    target = args.target
     target.mkdir(parents=True, exist_ok=False)
     make_pdf(target / "example.pdf")
     paper = {"zotero_key": KEY, "pdf_key": PDF_KEY, "title": TITLE}
     (target / "paper.json").write_text(json.dumps(paper, indent=2) + "\n", encoding="utf-8")
     (target / "note.md").write_text(NOTE + "\n", encoding="utf-8")
     (target / "report.md").write_text(REPORT + "\n", encoding="utf-8")
+    if args.v2:
+        (target / "note_v2.md").write_text(NOTE_V2, encoding="utf-8")
     print(f"Synthetic inputs written to {target}")
 
 

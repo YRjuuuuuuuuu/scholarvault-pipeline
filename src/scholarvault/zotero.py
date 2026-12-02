@@ -77,11 +77,12 @@ class LocalZotero:
         if not isinstance(children, list):
             raise WorkflowError("ZOTERO_UNAVAILABLE", "Unexpected response for item children.")
         attachments = [self._data(child) for child in children]
-        candidates = sorted({
-            item_key(child["key"]) for child in attachments
+        pdf_attachments = [
+            child for child in attachments
             if child.get("itemType") == "attachment" and child.get("parentItem") == key
             and child.get("contentType") == "application/pdf" and "key" in child
-        })
+        ]
+        candidates = sorted({item_key(child["key"]) for child in pdf_attachments})
         if pdf_key is not None:
             pdf_key = item_key(pdf_key)
             if pdf_key not in candidates:
@@ -89,7 +90,18 @@ class LocalZotero:
         elif not candidates:
             raise WorkflowError("FULLTEXT_DEFERRED", "Attach or download an original PDF in Zotero.")
         elif len(candidates) != 1:
-            raise WorkflowError("PDF_SELECTION_REQUIRED", "Choose the original attachment with --pdf-key.", candidates=candidates)
+            translated_markers = ("dual", "mono", "no_watermark", "pdf2zh", "中文", ".zh-cn.")
+            originals = sorted({
+                item_key(child["key"]) for child in pdf_attachments
+                if not any(
+                    marker in (str(child.get("filename") or "") + " " + str(child.get("title") or "")).lower()
+                    for marker in translated_markers
+                )
+            })
+            if len(originals) == 1:
+                pdf_key = originals[0]
+            else:
+                raise WorkflowError("PDF_SELECTION_REQUIRED", "Choose the original attachment with --pdf-key.", candidates=candidates)
         else:
             pdf_key = candidates[0]
         return Paper.create(key, pdf_key, parent.get("title"), parent.get("DOI", ""), "zotero")

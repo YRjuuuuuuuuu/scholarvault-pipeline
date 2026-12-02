@@ -1,0 +1,22 @@
+# Research Workspace — AI Agent + Zotero + Obsidian Guidelines
+
+Copy this file to your workspace root as `AGENTS.md` (or merge into `CLAUDE.md`) and adjust paths to match your local setup.
+
+## 1. Directory & Tool Conventions
+
+- **Obsidian Vault**: `./ScholarVault` (initialized via `scholarvault init --vault ./ScholarVault --v2`)
+  - `Notes/<Topic>/`: Unified single-paper study notes with verified `zotero://` page citations, equations, cropped figures, and technical Q&As.
+  - `Knowledge/`: Cross-paper mechanism comparisons and domain synthesis pages.
+  - `Presentations/` (or `组会/`): Group-meeting presentation Markdown decks.
+  - `_assets/<KEY>/`: Cropped original paper figures extracted via `scholarvault extract-visuals`.
+  - `.scholarvault/`: Hidden state layer (`fulltext/`, `baselines/`, `revisions/`, `decisions/`, `events/`, `style-memory/`).
+- **Zotero Desktop**:
+  - Primary reader for raw PDFs (optionally paired with a bilingual translation plugin).
+  - Enable **Settings → Advanced → Allow other applications on this computer to communicate with Zotero** (`http://127.0.0.1:23119`).
+
+## 2. Core Research Workflow Rules
+
+1. **Discovery Gate**: When asked to search for papers, present a curated table with verified venues/DOIs first; only import into Zotero after explicit user selection.
+2. **Evidence Grounding**: Cite exact physical PDF page numbers (`[PDF p.N](zotero://open-pdf/library/items/<PDF_KEY>?page=N)`). Clearly separate synthetic walkthrough examples from measured experimental results.
+3. **Style Alignment**: Always consult `.scholarvault/style-memory/` before writing. After the user manually edits notes in Obsidian, run `scholarvault learn --vault ./ScholarVault` to distill and persist style refinements.
+4. **Objective Researcher Voice**: State mechanisms, assumptions, pipelines, and boundaries directly; omit filler meta-commentary and exaggerated rhetoric.
